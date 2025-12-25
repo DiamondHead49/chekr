@@ -1,0 +1,15 @@
+{
+    "name": "override-checker",
+    "version": "1.0.0",
+    "description": "Figma plugin to detect and revert overrides in component instances",
+    "main": "dist/code.js",
+    "scripts": {
+        "build": "esbuild src/code.ts --bundle --outfile=dist/code.js --target=es2020",
+        "watch": "esbuild src/code.ts --bundle --outfile=dist/code.js --target=es2020 --watch"
+    },
+    "devDependencies": {
+        "@figma/plugin-typings": "^1.100.0",
+        "esbuild": "^0.20.0",
+        "typescript": "^5.3.0"
+    }
+}

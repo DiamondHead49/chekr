@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="utf-8">
+  <title>Override Checker</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 12px;
+      color: #e2e8f0;
+      background: #0f172a;
+      padding: 16px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #334155;
+    }
+
+    .header h1 {
+      font-size: 14px;
+      font-weight: 600;
+      color: #f1f5f9;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .mode-select {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      font-size: 12px;
+      background: #1e293b;
+      color: #e2e8f0;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .mode-select:focus {
+      border-color: #3b82f6;
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary {
+      background: #3b82f6;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #2563eb;
+    }
+
+    .btn-primary:disabled {
+      background: #475569;
+      cursor: not-allowed;
+    }
+
+    .btn-danger {
+      background: #ef4444;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #dc2626;
+    }
+
+    .btn-revert {
+      padding: 4px 8px;
+      font-size: 11px;
+      background: #1e293b;
+      color: #94a3b8;
+      border: 1px solid #334155;
+    }
+
+    .btn-revert:hover {
+      background: #334155;
+      color: #e2e8f0;
+    }
+
+    .btn-revert:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-icon {
+      padding: 4px 6px;
+      font-size: 14px;
+      background: transparent;
+      color: #64748b;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-icon:hover {
+      background: #334155;
+      color: #e2e8f0;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .status {
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      font-size: 12px;
+    }
+
+    .status-info {
+      background: #1e3a5f;
+      color: #60a5fa;
+    }
+
+    .status-warning {
+      background: #422006;
+      color: #fbbf24;
+    }
+
+    .status-error {
+      background: #450a0a;
+      color: #f87171;
+    }
+
+    .status-success {
+      background: #052e16;
+      color: #4ade80;
+    }
+
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .results-header h2 {
+      font-size: 13px;
+      font-weight: 600;
+      color: #f1f5f9;
+    }
+
+    .results-count {
+      font-size: 11px;
+      color: #94a3b8;
+      background: #1e293b;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+
+    .table-container {
+      border: 1px solid #334155;
+      border-radius: 8px;
+      overflow: hidden;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    thead {
+      background: #1e293b;
+      position: sticky;
+      top: 0;
+    }
+
+    th {
+      padding: 10px 12px;
+      text-align: left;
+      font-weight: 600;
+      color: #94a3b8;
+      border-bottom: 1px solid #334155;
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #1e293b;
+      vertical-align: top;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover {
+      background: #1e293b;
+    }
+
+    .node-path {
+      color: #64748b;
+      font-size: 10px;
+      margin-top: 2px;
+    }
+
+    .property-name {
+      font-family: 'SF Mono', Monaco, 'Courier New', monospace;
+      color: #a78bfa;
+    }
+
+    .value-original {
+      color: #4ade80;
+      word-break: break-word;
+    }
+
+    .value-override {
+      color: #f87171;
+      word-break: break-word;
+    }
+
+    .variable-badge {
+      display: inline-block;
+      background: #1e3a5f;
+      color: #60a5fa;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-family: 'SF Mono', Monaco, 'Courier New', monospace;
+    }
+
+    .library-badge {
+      display: inline-block;
+      background: #422006;
+      color: #fbbf24;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      margin-left: 4px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #64748b;
+    }
+
+    .empty-state-icon {
+      font-size: 32px;
+      margin-bottom: 12px;
+    }
+
+    .empty-state h3 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #e2e8f0;
+    }
+
+    .bulk-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #334155;
+    }
+
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      color: #64748b;
+    }
+
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 2px solid #334155;
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-right: 8px;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* Debug Page Styles */
+    .debug-page {
+      display: none;
+    }
+
+    .debug-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .debug-header h2 {
+      font-size: 14px;
+      font-weight: 600;
+      color: #f1f5f9;
+    }
+
+    .debug-stats {
+      font-size: 11px;
+      color: #94a3b8;
+      background: #1e293b;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+
+    .debug-instance {
+      border: 1px solid #334155;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .debug-instance-header {
+      background: #1e293b;
+      padding: 10px 12px;
+      font-weight: 600;
+      font-size: 12px;
+      color: #f1f5f9;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .debug-instance-header .library-badge {
+      margin-left: 8px;
+    }
+
+    .debug-component-name {
+      font-size: 10px;
+      color: #64748b;
+      font-weight: normal;
+    }
+
+    .debug-node {
+      padding: 10px 12px;
+      border-bottom: 1px solid #1e293b;
+      background: #0f172a;
+    }
+
+    .debug-node:last-child {
+      border-bottom: none;
+    }
+
+    .debug-node-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .debug-node-name {
+      font-weight: 500;
+      color: #e2e8f0;
+    }
+
+    .debug-node-type {
+      font-size: 10px;
+      color: #64748b;
+      background: #334155;
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+
+    .debug-node-id {
+      font-size: 10px;
+      color: #64748b;
+      font-family: 'SF Mono', Monaco, 'Courier New', monospace;
+    }
+
+    .debug-fields {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .debug-field {
+      font-size: 10px;
+      font-family: 'SF Mono', Monaco, 'Courier New', monospace;
+      background: #1e3a5f;
+      color: #60a5fa;
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+
+    .btn-debug {
+      padding: 4px 8px;
+      font-size: 11px;
+      background: #1e293b;
+      color: #94a3b8;
+      border: 1px solid #334155;
+    }
+
+    .btn-debug:hover {
+      background: #334155;
+      color: #e2e8f0;
+    }
+
+    /* Scrollbar styling for dark theme */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #1e293b;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="mainPage">
+    <div class="header">
+      <h1>Override Checker</h1>
+      <button class="btn btn-debug" onclick="openDebug()">🔍 Debug</button>
+    </div>
+
+    <div class="controls">
+      <select class="mode-select" id="scanMode">
+        <option value="selection">Scan Selection</option>
+        <option value="page">Scan Entire Page</option>
+      </select>
+      <button class="btn btn-primary" id="scanBtn" onclick="scan()">Scan</button>
+    </div>
+
+    <div id="statusContainer"></div>
+
+    <div id="resultsContainer" style="display: none;">
+      <div class="results-header">
+        <h2>Overrides Found</h2>
+        <span class="results-count" id="resultsCount">0 overrides</span>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Instance / Node</th>
+              <th>Property</th>
+              <th>Original</th>
+              <th>Overridden</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody">
+          </tbody>
+        </table>
+      </div>
+
+      <div class="bulk-actions" id="bulkActions" style="display: none;">
+        <button class="btn btn-danger" id="revertAllBtn" onclick="revertAll()">Revert All</button>
+      </div>
+    </div>
+
+    <div id="emptyState" class="empty-state" style="display: none;">
+      <div class="empty-state-icon">✨</div>
+      <h3>No Overrides Found</h3>
+      <p>All instances match their main components.</p>
+    </div>
+
+    <div id="loadingState" class="loading" style="display: none;">
+      <div class="spinner"></div>
+      <span>Scanning...</span>
+    </div>
+  </div>
+
+  <!-- Debug Page -->
+  <div id="debugPage" class="debug-page">
+    <div class="debug-header">
+      <h2>🔍 Raw Overrides from Figma API</h2>
+      <div style="display: flex; gap: 8px;">
+        <button class="btn btn-primary" onclick="recheckDebug()">↻ Recheck</button>
+        <button class="btn btn-debug" onclick="closeDebug()">← Back</button>
+      </div>
+    </div>
+    <div class="debug-stats" id="debugStats">0 nodes, 0 fields</div>
+    <div id="debugContent" style="margin-top: 12px; max-height: 480px; overflow-y: auto;"></div>
+  </div>
+
+  <script>
+    let currentOverrides = [];
+    let currentPage = 'main';
+
+    function scan() {
+      const mode = document.getElementById('scanMode').value;
+      showLoading();
+      parent.postMessage({ pluginMessage: { type: 'scan', mode } }, '*');
+    }
+
+    function openDebug() {
+      const mode = document.getElementById('scanMode').value;
+      showLoading();
+      parent.postMessage({ pluginMessage: { type: 'debug', mode } }, '*');
+    }
+
+    function closeDebug() {
+      document.getElementById('debugPage').style.display = 'none';
+      document.getElementById('mainPage').style.display = 'block';
+      currentPage = 'main';
+    }
+
+    function recheckDebug() {
+      const mode = document.getElementById('scanMode').value;
+      document.getElementById('debugContent').innerHTML = '<div class="loading"><div class="spinner"></div><span>Rescanning...</span></div>';
+      parent.postMessage({ pluginMessage: { type: 'debug', mode } }, '*');
+    }
+
+    function showDebugPage(debugData) {
+      document.getElementById('mainPage').style.display = 'none';
+      document.getElementById('debugPage').style.display = 'block';
+      currentPage = 'debug';
+
+      document.getElementById('debugStats').textContent =
+        `${debugData.instances.length} instances, ${debugData.totalNodes} nodes, ${debugData.totalFields} fields`;
+
+      const content = document.getElementById('debugContent');
+
+      if (debugData.instances.length === 0) {
+        content.innerHTML = '<div class="empty-state"><p>No instances found in selection.</p></div>';
+        return;
+      }
+
+      content.innerHTML = debugData.instances.map(instance => `
+        <div class="debug-instance">
+          <div class="debug-instance-header">
+            <div>
+              ${escapeHtml(instance.instanceName)}
+              ${instance.isLibrary ? '<span class="library-badge">Library</span>' : ''}
+              <div class="debug-component-name">Main: ${escapeHtml(instance.mainComponentName)}</div>
+            </div>
+            <span style="color: #64748b; font-size: 10px;">${instance.rawOverrides.length} nodes</span>
+          </div>
+          <!-- Common column headers -->
+          <div style="display: flex; gap: 16px; padding: 8px 12px; background: #1e293b; border-bottom: 1px solid #334155;">
+            <div style="flex: 1; font-size: 11px; color: #f87171; font-weight: 600;">INSTANCE (Overridden)</div>
+            <div style="flex: 1; font-size: 11px; color: #4ade80; font-weight: 600;">MAIN COMPONENT (Original)</div>
+          </div>
+          ${instance.rawOverrides.map(node => `
+            <div class="debug-node">
+              <div style="display: flex; gap: 16px;">
+                <!-- Instance (Overridden) -->
+                <div style="flex: 1; border-right: 1px solid #334155; padding-right: 12px;">
+                  <div class="debug-node-header">
+                    <button class="btn btn-icon" onclick="goToNode('${node.nodeId}')" title="Go to layer">⌖</button>
+                    <span class="debug-node-name">${escapeHtml(node.nodeName)}</span>
+                    <span class="debug-node-type">${escapeHtml(node.nodeType)}</span>
+                  </div>
+                  <div class="debug-fields">
+                    ${node.overriddenFields.map(f => `<span class="debug-field"><strong>${escapeHtml(f.field)}</strong>: ${escapeHtml(f.value)}</span>`).join('')}
+                  </div>
+                </div>
+                <!-- Main Component (Original) -->
+                <div style="flex: 1; padding-left: 4px;">
+                  <div class="debug-node-header">
+                    <span class="debug-node-name">${node.mainNodeName ? escapeHtml(node.mainNodeName) : 'Not found'}</span>
+                    ${node.mainNodeId ? `<span class="debug-node-id">${escapeHtml(node.mainNodeId)}</span>` : ''}
+                  </div>
+                  <div class="debug-fields">
+                    ${node.mainNodeFields && node.mainNodeFields.length > 0
+          ? node.mainNodeFields.map(f => `<span class="debug-field" style="background: #052e16; color: #4ade80;"><strong>${escapeHtml(f.field)}</strong>: ${escapeHtml(f.value)}</span>`).join('')
+          : '<span style="color: #64748b; font-size: 10px;">No mapping found</span>'}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `).join('');
+    }
+
+    function revertOverride(index) {
+      const override = currentOverrides[index];
+      if (override && !override.isLibraryComponent) {
+        parent.postMessage({ pluginMessage: { type: 'revert', override } }, '*');
+      }
+    }
+
+    function revertAll() {
+      // Skip name, instanceSwap, height, width properties - these should not be reverted
+      const skipProperties = ['name', 'instanceSwap', 'height', 'width'];
+      const revertable = currentOverrides.filter(o =>
+        !o.isLibraryComponent && !skipProperties.includes(o.property)
+      );
+      if (revertable.length > 0) {
+        parent.postMessage({ pluginMessage: { type: 'revert-all', overrides: revertable } }, '*');
+      }
+    }
+
+    function goToNode(nodeId) {
+      parent.postMessage({ pluginMessage: { type: 'go-to-node', nodeId } }, '*');
+    }
+
+    function showLoading() {
+      document.getElementById('loadingState').style.display = 'flex';
+      document.getElementById('resultsContainer').style.display = 'none';
+      document.getElementById('emptyState').style.display = 'none';
+      document.getElementById('statusContainer').innerHTML = '';
+    }
+
+    function hideLoading() {
+      document.getElementById('loadingState').style.display = 'none';
+    }
+
+    function showStatus(message, type) {
+      document.getElementById('statusContainer').innerHTML =
+        `<div class="status status-${type}">${message}</div>`;
+    }
+
+    function formatValue(value) {
+      if (value.startsWith('var(')) {
+        return `<span class="variable-badge">${value}</span>`;
+      }
+      return escapeHtml(value);
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function renderResults(overrides) {
+      currentOverrides = overrides;
+      const tbody = document.getElementById('resultsBody');
+      const container = document.getElementById('resultsContainer');
+      const emptyState = document.getElementById('emptyState');
+      const bulkActions = document.getElementById('bulkActions');
+      const resultsCount = document.getElementById('resultsCount');
+
+      hideLoading();
+
+      // Properties to hide from display (but keep in internal data)
+      const hiddenProperties = ['instanceSwap', 'name', 'height', 'width'];
+      const displayOverrides = overrides.filter(o => !hiddenProperties.includes(o.property));
+
+      if (displayOverrides.length === 0) {
+        container.style.display = 'none';
+        emptyState.style.display = 'block';
+        return;
+      }
+
+      container.style.display = 'block';
+      emptyState.style.display = 'none';
+      resultsCount.textContent = `${displayOverrides.length} override${displayOverrides.length !== 1 ? 's' : ''}`;
+
+      // Check if any are revertable
+      const hasRevertable = overrides.some(o => !o.isLibraryComponent);
+      bulkActions.style.display = hasRevertable ? 'flex' : 'none';
+
+      // Map displayOverrides back to original indexes for revert functionality
+      tbody.innerHTML = displayOverrides.map((override) => {
+        const originalIndex = overrides.indexOf(override);
+        return `
+        <tr>
+          <td>
+            <strong>${escapeHtml(override.instanceName)}</strong>
+            ${override.isLibraryComponent ? '<span class="library-badge">Library</span>' : ''}
+            <div class="node-path">${escapeHtml(override.nodePath)}</div>
+          </td>
+          <td><span class="property-name">${escapeHtml(override.property)}</span></td>
+          <td><span class="value-original">${formatValue(override.originalValue)}</span></td>
+          <td><span class="value-override">${formatValue(override.overriddenValue)}</span></td>
+          <td>
+            <div class="action-buttons">
+              <button 
+                class="btn btn-icon" 
+                onclick="goToNode('${override.nodeId}')"
+                title="Go to layer"
+              >
+                ⌖
+              </button>
+              <button 
+                class="btn btn-revert" 
+                onclick="revertOverride(${originalIndex})"
+                ${override.isLibraryComponent ? 'disabled title="Cannot revert library components"' : ''}
+              >
+                Revert
+              </button>
+            </div>
+          </td>
+        </tr>
+      `}).join('');
+    }
+
+    window.onmessage = (event) => {
+      const msg = event.data.pluginMessage;
+      if (!msg) return;
+
+      hideLoading();
+
+      switch (msg.type) {
+        case 'scan-result':
+          if (msg.result) {
+            if (msg.result.errors && msg.result.errors.length > 0) {
+              showStatus(msg.result.errors.join(', '), 'warning');
+            }
+            renderResults(msg.result.overrides);
+          }
+          break;
+
+        case 'revert-result':
+          if (msg.success) {
+            showStatus(msg.message || 'Reverted successfully', 'success');
+            // Re-scan to refresh the list
+            setTimeout(scan, 500);
+          }
+          break;
+
+        case 'no-selection':
+          showStatus('Please select an instance or frame to scan.', 'warning');
+          break;
+
+        case 'error':
+          showStatus(msg.message || 'An error occurred', 'error');
+          break;
+
+        case 'debug-result':
+          hideLoading();
+          if (msg.debugData) {
+            showDebugPage(msg.debugData);
+          }
+          break;
+      }
+    };
+  </script>
+</body>
+
+</html>
